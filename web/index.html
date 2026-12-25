@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- Live cricket scores on a web page, from the free Fancy Odds cricket API. No build step: open this file.
+     Put your free key below (https://fancyodds.live/free-cricket-api). A free key in a web page can be read by
+     anyone who opens it; that is fine for a free key, but never put a paid key in a browser. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live cricket scores</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+  .m { border: 1px solid #ddd; border-radius: 10px; padding: 12px 14px; margin: 10px 0; }
+  .c { color: #666; font-size: 13px; } .t { display: flex; justify-content: space-between; font-weight: 600; }
+  .s { color: #0a7d45; } footer { margin-top: 20px; font-size: 13px; }
+</style>
+<h1>Live cricket scores</h1>
+<div id="list">Loading…</div>
+<footer>Data by <a href="https://fancyodds.live/free-cricket-api">Fancy Odds</a></footer>
+<script>
+const KEY = new URLSearchParams(location.search).get('key') || 'fo_free_PUT_YOUR_KEY_HERE'
+const BASE = 'https://fancyodds.live/api/free/v1'
+const api = (path) => fetch(BASE + path, { headers: { 'X-API-Key': KEY } }).then((r) => (r.ok ? r.json() : null))
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e }
+
+async function show() {
+  const list = document.getElementById('list')
+  const data = await api('/matches')
+  if (!data) { list.textContent = 'Check your key: https://fancyodds.live/free-cricket-api'; return }
+  const live = data.matches.filter((m) => m.hasScore).slice(0, 4) // the free key allows 10 requests a minute
+  const boxes = []
+  for (const m of live) {
+    const r = await api(`/matches/${m.id}/score`)
+    if (!r) continue
+    const box = el('div', 'm')
+    box.append(el('div', 'c', m.competition))
+    for (const t of r.score.teams) {
+      const row = el('div', 't')
+      row.append(el('span', '', t.name), el('span', '', t.score ? `${t.score} (${t.overs})` : 'yet to bat'))
+      box.append(row)
+    }
+    if (r.score.status) box.append(el('div', 's', r.score.status))
+    boxes.push(box)
+  }
+  list.replaceChildren(...(boxes.length ? boxes : [el('p', '', 'No cricket is live right now.')]))
+}
+show()
+setInterval(show, 15000)
+</script>
+</html>
